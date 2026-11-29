@@ -52,7 +52,7 @@
 
   .student {
     display: grid;
-    grid-template-columns: 1fr 170px 150px 150px;
+    grid-template-columns: 1fr 150px 150px 170px;
     column-gap: 10px;
     align-items: center;
     background: #fff;
@@ -332,7 +332,7 @@ async function showClass(cls) {
       <h2 style="color:${info.color}">${cls}</h2>
       <button class="lock-btn ${pin ? "unlocked" : ""}">${pin ? "🔓 Done editing" : "🔒 Edit"}</button>
     </div>
-    <div class="student head"><span style="text-align:left">Student</span><span>Extra Credit${resetBtn("ec")}</span><span>Detention${resetBtn("det")}</span><span>Participation${resetBtn("part")}</span></div>
+    <div class="student head"><span style="text-align:left">Student</span><span>Participation${resetBtn("part")}</span><span>Detention${resetBtn("det")}</span><span>Extra Credit${resetBtn("ec")}</span></div>
     <div id="list"></div>`;
   app.querySelector(".back-btn").onclick = () => { location.hash = ""; };
   app.querySelector(".lock-btn").onclick = pin ? lock : unlock;
@@ -348,7 +348,7 @@ async function showClass(cls) {
     const row = document.createElement("div");
     row.className = "student";
     row.innerHTML = `<div class="name"></div>` +
-      ecCounterHTML(rec) + counterHTML("det", rec.det, "min") + counterHTML("part", rec.part, "pts");
+      counterHTML("part", rec.part, "pts") + counterHTML("det", rec.det, "min") + ecCounterHTML(rec);
     row.querySelector(".name").textContent = name;
     EC_PARTS.forEach(([kind]) => {
       displays[name + "|" + kind] = row.querySelector(`.ec-sub[data-kind="${kind}"] .value`);
