@@ -450,13 +450,16 @@ async function showClass(cls, selected) {
 
   app.innerHTML = `
     <div class="top-bar">
-      <button class="back-btn">← Classes</button>
+      <button class="back-btn">${selected ? "← " + cls : "← Classes"}</button>
       <h2 style="color:${info.color}">${cls}</h2>
       <button class="lock-btn ${pin ? "unlocked" : ""}">${pin ? "🔓 Done editing" : "🔒 Edit"}</button>
     </div>
     <div class="strip" style="--cls:${info.color}"></div>
     <div id="panel"></div>`;
-  app.querySelector(".back-btn").onclick = () => { location.hash = ""; };
+  // From a student, go back to the class's name list; from the class, go home
+  app.querySelector(".back-btn").onclick = () => {
+    if (selected) location.replace(classHash(cls)); else location.hash = "";
+  };
   app.querySelector(".lock-btn").onclick = pin ? lock : unlock;
 
   const displays = {};
