@@ -50,48 +50,61 @@
   }
   .top-bar h2 { margin: 0; }
 
-  .student {
-    display: grid;
-    grid-template-columns: 1fr 150px 150px 170px;
-    column-gap: 10px;
-    align-items: center;
-    background: #fff;
-    border-radius: 12px;
-    padding: 10px 14px;
-    margin-bottom: 10px;
-    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  /* Student strip: scroll left and right */
+  .strip {
+    display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 12px;
+    scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
   }
-  .student.head {
-    background: none; box-shadow: none; padding-top: 0; padding-bottom: 4px;
-    font-weight: 700; font-size: .85rem; color: #5a6478; text-transform: uppercase;
+  .chip-student {
+    flex: 0 0 auto; scroll-snap-align: start;
+    min-width: 120px; border: 2px solid transparent; border-radius: 14px;
+    background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.1);
+    padding: 14px 12px; cursor: pointer; text-align: center; font-family: inherit;
   }
-  .student.head span { text-align: center; }
-  .name { font-size: 1.1rem; font-weight: 600; }
+  .chip-student .sname { font-size: 1.05rem; font-weight: 700; color: #1d2433; white-space: nowrap; }
+  .chip-student .mini { font-size: .78rem; color: #5a6478; margin-top: 4px; }
+  .chip-student.selected { border-color: var(--cls); background: #eef2ff; }
+  .hint { color: #5a6478; text-align: center; margin: 30px 0; font-size: 1.05rem; }
 
+  /* One student's page */
+  .panel-name { font-size: 1.5rem; font-weight: 800; margin: 6px 0 12px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .card { background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .card h3 { margin: 0 0 6px; font-size: .9rem; text-transform: uppercase; color: #5a6478; text-align: center; }
   .counter { display: flex; flex-direction: column; align-items: center; }
   .arrow {
-    border: none; background: #eef1f8; width: 44px; height: 30px;
+    border: none; background: #eef1f8; width: 54px; height: 34px;
     border-radius: 8px; font-size: 1rem; cursor: pointer; line-height: 1;
   }
   .arrow:hover { background: #dbe2f2; }
-  .value { font-size: 1.5rem; font-weight: 700; margin: 4px 0; min-width: 40px; text-align: center; }
+  .value { font-size: 1.8rem; font-weight: 700; margin: 4px 0; min-width: 40px; text-align: center; }
   .ec .value { color: #15803d; }
   .det .value { color: #b91c1c; }
   .part .value { color: #1d4ed8; }
   .note {
-    width: 100%; margin-top: 6px; min-height: 46px; resize: vertical;
-    font-family: inherit; font-size: .8rem; color: #1d2433;
+    width: 100%; margin-top: 8px; min-height: 70px; resize: vertical;
+    font-family: inherit; font-size: .85rem; color: #1d2433;
     border: 1px solid #d6dbe7; border-radius: 6px; padding: 4px 6px;
   }
-  .student.head span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .student.head span:first-child { align-items: flex-start; }
+  .quick-label { font-size: .72rem; font-weight: 700; color: #5a6478; margin: 10px 0 4px; text-align: center; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .qbtn {
+    border: none; border-radius: 999px; padding: 7px 11px; cursor: pointer;
+    font-size: .82rem; font-weight: 600; font-family: inherit; position: relative;
+  }
+  .part .qbtn { background: #dbeafe; color: #1e3a8a; }
+  .det .qbtn { background: #fee2e2; color: #991b1b; }
+  .qbtn.absent { background: #e5e7eb; color: #111827; }
+  .qbtn.add { background: #f3f4f6; color: #374151; border: 1px dashed #9ca3af; }
+  .qbtn:disabled { opacity: .35; cursor: not-allowed; }
+  .qbtn .x { margin-left: 6px; font-weight: 800; opacity: .6; }
+  .reset-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 22px; }
   .reset-btn {
-    border: none; border-radius: 6px; padding: 3px 8px; cursor: pointer;
-    font-size: .7rem; font-weight: 600; text-transform: none;
-    background: #fef3c7; color: #92400e;
+    border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer;
+    font-size: .8rem; font-weight: 600; background: #fef3c7; color: #92400e;
   }
   .reset-btn:hover { background: #fde68a; }
-  .send-area { text-align: center; margin-top: 28px; }
+  .send-area { text-align: center; margin-top: 22px; }
   .send-btn {
     border: none; border-radius: 10px; padding: 12px 20px; cursor: pointer;
     font-size: 1rem; font-weight: 600; background: #1f3a8a; color: #fff;
@@ -104,9 +117,9 @@
   .note.saved { border-color: #16a34a; }
   .ec-row { display: flex; justify-content: center; gap: 4px; width: 100%; }
   .ec-sub { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; }
-  .ec-sub .arrow { width: 100%; max-width: 44px; }
-  .ec-sub .value { font-size: 1.3rem; min-width: 0; }
-  .sub-label { font-size: .68rem; font-weight: 700; color: #15803d; margin-bottom: 2px; }
+  .ec-sub .arrow { width: 100%; max-width: 50px; }
+  .ec-sub .value { font-size: 1.4rem; min-width: 0; }
+  .sub-label { font-size: .7rem; font-weight: 700; color: #15803d; margin-bottom: 2px; }
   .unit { font-size: .75rem; color: #5a6478; margin-top: -4px; margin-bottom: 4px; }
 
   .arrow:disabled { opacity: .3; cursor: not-allowed; }
@@ -121,16 +134,8 @@
   .value.flash { animation: flash 1s; }
   @keyframes flash { 0% { background: #fde68a; border-radius: 6px; } 100% { background: transparent; } }
 
-  @media (max-width: 480px) {
-    .student { grid-template-columns: 1fr 1fr 1fr; column-gap: 6px; padding: 10px 8px; }
-    .student .name { grid-column: 1 / -1; margin-bottom: 6px; }
-    .student.head span:first-child { display: none; }
-    .student.head { font-size: .7rem; }
-    .arrow { width: 36px; }
-    .ec-sub .arrow { width: 100%; }
-    .ec-sub .value { font-size: 1.1rem; }
-    .value { font-size: 1.25rem; }
-    .name { font-size: 1rem; }
+  @media (max-width: 640px) {
+    .cards { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -166,6 +171,10 @@ const CLASSES = {
 const DETENTION_STEP = 5;   // minutes added/removed per click
 const PARTICIPATION_STEP = 1;   // points added/removed per click
 const PARTICIPATION_START = 100;   // every student starts here (also the max)
+// Quick buttons for behavior. In Participation they take off points; in Detention they add minutes.
+const BEHAVIOR_BUTTONS = ["Late", "Talking", "Yelling", "Disrespectful", "Leaving class"];
+const BEHAVIOR_POINTS = 5;    // participation points taken off per quick button
+const BEHAVIOR_MINUTES = 5;   // detention minutes added per quick button
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzhi_b2TfBOKtWt3xlRRYZU7tasmEwCMSqEuW10vbGzTSQdEFEeOvUHcjhySEPZBb9G7w/exec";   // Google Apps Script web app link
 // ===============================================
 
@@ -279,52 +288,165 @@ function showHome() {
   app.appendChild(area);
 }
 
+// ----- Quick buttons you add yourself (saved on this device) -----
+function customButtons() {
+  try { return JSON.parse(localStorage.getItem("customBehaviorButtons") || "[]"); } catch (e) { return []; }
+}
+function saveCustomButtons(list) {
+  try { localStorage.setItem("customBehaviorButtons", JSON.stringify(list)); } catch (e) {}
+}
+function allButtons() { return BEHAVIOR_BUTTONS.concat(customButtons()); }
+
+function esc(t) {
+  return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function today() {
+  const d = new Date();
+  return (d.getMonth() + 1) + "/" + d.getDate();
+}
+
 function counterHTML(kind, value, unit) {
   const off = pin ? "" : "disabled";
-  return `<div class="counter ${kind}">
+  return `<div class="counter">
       <button class="arrow" data-kind="${kind}" data-dir="1" aria-label="up" ${off}>▲</button>
-      <div class="value">${value}</div>
+      <div class="value" data-kind="${kind}">${value}</div>
       ${unit ? `<div class="unit">${unit}</div>` : ""}
       <button class="arrow" data-kind="${kind}" data-dir="-1" aria-label="down" ${off}>▼</button>
-      <textarea class="note" data-kind="${kind}" ${pin ? 'placeholder="Notes…"' : 'readonly placeholder="No notes"'}></textarea>
     </div>`;
 }
 
-// Extra Credit column: 3 small counters side by side, one notes box underneath
+function noteHTML(kind) {
+  return `<textarea class="note" data-kind="${kind}" ${pin ? 'placeholder="Notes…"' : 'readonly placeholder="No notes"'}></textarea>`;
+}
+
+function quickHTML(kind) {
+  const off = pin ? "" : "disabled";
+  const custom = customButtons();
+  const chips = allButtons().map(label => {
+    const mine = custom.includes(label) && !BEHAVIOR_BUTTONS.includes(label);
+    return `<button class="qbtn" data-kind="${kind}" data-label="${esc(label)}" ${off}>${esc(label)}${mine && pin ? '<span class="x" title="Remove">×</span>' : ""}</button>`;
+  }).join("");
+  const label = kind === "part" ? `Take off ${BEHAVIOR_POINTS} points` : `Add ${BEHAVIOR_MINUTES} minutes`;
+  const absent = kind === "part" ? `<button class="qbtn absent" data-absent="1" ${off}>Absent</button>` : "";
+  return `<div class="quick-label">${label}</div>
+    <div class="quick">${chips}<button class="qbtn add" ${off}>+ Add</button></div>
+    ${absent ? `<div class="quick-label">Attendance</div><div class="quick">${absent}</div>` : ""}`;
+}
+
+// Extra Credit: 3 small counters side by side
 const EC_PARTS = [["ec", "Part."], ["ecHw", "HW"], ["ecTest", "Test"]];
 function ecCounterHTML(rec) {
   const off = pin ? "" : "disabled";
-  const subs = EC_PARTS.map(([kind, label]) => `<div class="ec-sub" data-kind="${kind}">
+  return `<div class="ec-row">` + EC_PARTS.map(([kind, label]) => `<div class="ec-sub">
         <div class="sub-label">${label}</div>
         <button class="arrow" data-kind="${kind}" data-dir="1" aria-label="${label} up" ${off}>▲</button>
-        <div class="value">${rec[kind]}</div>
+        <div class="value" data-kind="${kind}">${rec[kind]}</div>
         <button class="arrow" data-kind="${kind}" data-dir="-1" aria-label="${label} down" ${off}>▼</button>
-      </div>`).join("");
-  return `<div class="counter ec">
-      <div class="ec-row">${subs}</div>
-      <textarea class="note" data-kind="ec" ${pin ? 'placeholder="Notes…"' : 'readonly placeholder="No notes"'}></textarea>
-    </div>`;
+      </div>`).join("") + `</div>`;
 }
 
-async function showClass(cls) {
-  const info = CLASSES[cls];
-  app.innerHTML = `<p class="status">Loading ${cls}…</p>`;
-
-  // Always load the latest numbers from the Google Sheet
-  let result;
+// Change a counter by delta and save it to the Sheet. Returns true if it saved.
+async function changeCounter(cls, name, kind, delta) {
+  const rec = getRecord(cls, name);
+  const before = rec[kind];
+  rec[kind] = Math.max(0, before + delta);
+  if (kind === "part") rec[kind] = Math.min(PARTICIPATION_START, rec[kind]);
+  showValue(name, kind, rec[kind], true);
+  pending++;
+  editSeq++;
+  let ok = false;
   try {
-    result = await callSheet({ action: "load" });
+    const r = await callSheet({ action: "update", cls, student: name, field: kind, delta });
+    if (!r.ok) {
+      if (r.error === "Wrong PIN") { pending--; setPin(null); alert("Please enter the PIN again."); route(); return false; }
+      throw new Error(r.error);
+    }
+    rec[kind] = r.value;
+    ok = true;
   } catch (e) {
-    app.innerHTML = `<p class="status">Couldn't reach the Google Sheet. Check your internet and try again.</p>
-      <button class="back-btn">← Classes</button>`;
-    app.querySelector(".back-btn").onclick = () => { location.hash = ""; };
-    return;
+    rec[kind] = before;
+    alert("Couldn't save that change. Please try again.");
   }
-  if (!result.ok) {
-    app.innerHTML = `<p class="status">Error: ${result.error}</p>`;
-    return;
+  pending--;
+  showValue(name, kind, rec[kind], false);
+  return ok;
+}
+
+// Put a number on screen (student page and the name strip)
+function showValue(name, kind, value, saving) {
+  if (!current) return;
+  const el = current.displays[name + "|" + kind];
+  if (el) {
+    el.textContent = value;
+    el.classList.toggle("saving", !!saving);
   }
-  data = result.counts || {};
+  updateMini(name);
+}
+
+function updateMini(name) {
+  if (!current) return;
+  const mini = current.minis[name];
+  if (!mini) return;
+  const rec = getRecord(current.cls, name);
+  mini.textContent = `${rec.part} pts · ${rec.det} min`;
+}
+
+// Save a note's text to the Sheet
+async function saveNoteText(cls, name, kind, text, box) {
+  const rec = getRecord(cls, name);
+  if (box) { box.classList.remove("saved"); box.classList.add("saving"); }
+  pending++;
+  editSeq++;
+  let ok = false;
+  try {
+    const r = await callSheet({ action: "note", cls, student: name, field: kind, text });
+    if (!r.ok) throw new Error(r.error);
+    rec[kind + "Note"] = r.text;
+    if (box) box.classList.add("saved");
+    ok = true;
+  } catch (e) {
+    if (box) box.dataset.dirty = "yes";
+    alert("Couldn't save that note. Please try again.");
+  }
+  pending--;
+  if (box) box.classList.remove("saving");
+  return ok;
+}
+
+// Add a line like "Late – 12/8" to a notes box and save it
+async function addToNote(cls, name, kind, line) {
+  const rec = getRecord(cls, name);
+  const box = current && current.displays[name + "|" + kind + "Note"];
+  const old = box ? box.value : rec[kind + "Note"];
+  const text = old.trim() ? old.replace(/\s+$/, "") + "\n" + line : line;
+  if (box) { box.value = text; box.dataset.dirty = ""; }
+  return saveNoteText(cls, name, kind, text, box);
+}
+
+function classHash(cls, name) {
+  return "#" + encodeURIComponent(cls) + (name ? "/" + encodeURIComponent(name) : "");
+}
+
+async function showClass(cls, selected) {
+  const info = CLASSES[cls];
+  if (!current || current.cls !== cls || !data[cls]) {
+    app.innerHTML = `<p class="status">Loading ${cls}…</p>`;
+    let result;
+    try {
+      result = await callSheet({ action: "load" });
+    } catch (e) {
+      app.innerHTML = `<p class="status">Couldn't reach the Google Sheet. Check your internet and try again.</p>
+        <button class="back-btn">← Classes</button>`;
+      app.querySelector(".back-btn").onclick = () => { location.hash = ""; };
+      return;
+    }
+    if (!result.ok) {
+      app.innerHTML = `<p class="status">Error: ${result.error}</p>`;
+      return;
+    }
+    data = result.counts || {};
+  }
+  const keepScroll = document.querySelector(".strip") ? document.querySelector(".strip").scrollLeft : 0;
 
   app.innerHTML = `
     <div class="top-bar">
@@ -332,104 +454,46 @@ async function showClass(cls) {
       <h2 style="color:${info.color}">${cls}</h2>
       <button class="lock-btn ${pin ? "unlocked" : ""}">${pin ? "🔓 Done editing" : "🔒 Edit"}</button>
     </div>
-    <div class="student head"><span style="text-align:left">Student</span><span>Participation${resetBtn("part")}</span><span>Detention${resetBtn("det")}</span><span>Extra Credit${resetBtn("ec")}</span></div>
-    <div id="list"></div>`;
+    <div class="strip" style="--cls:${info.color}"></div>
+    <div id="panel"></div>`;
   app.querySelector(".back-btn").onclick = () => { location.hash = ""; };
   app.querySelector(".lock-btn").onclick = pin ? lock : unlock;
-  app.querySelectorAll(".reset-btn").forEach(btn => {
-    btn.onclick = () => resetColumn(cls, btn.dataset.kind);
-  });
 
-  const list = app.querySelector("#list");
   const displays = {};
-  current = { cls, displays };
+  const minis = {};
+  current = { cls, displays, minis, selected };
+
+  // Name strip
+  const strip = app.querySelector(".strip");
   info.students.forEach(name => {
-    const rec = getRecord(cls, name);
-    const row = document.createElement("div");
-    row.className = "student";
-    row.innerHTML = `<div class="name"></div>` +
-      counterHTML("part", rec.part, "pts") + counterHTML("det", rec.det, "min") + ecCounterHTML(rec);
-    row.querySelector(".name").textContent = name;
-    EC_PARTS.forEach(([kind]) => {
-      displays[name + "|" + kind] = row.querySelector(`.ec-sub[data-kind="${kind}"] .value`);
-    });
-    displays[name + "|det"] = row.querySelector(".det .value");
-    displays[name + "|part"] = row.querySelector(".part .value");
-
-    // Notes boxes
-    row.querySelectorAll(".note").forEach(box => {
-      const noteKey = box.dataset.kind + "Note";
-      box.value = rec[noteKey];
-      displays[name + "|" + noteKey] = box;
-      if (!pin) return;
-      let timer = null;
-      const saveNote = async () => {
-        clearTimeout(timer);
-        if (box.dataset.dirty !== "yes") return;
-        box.dataset.dirty = "";
-        const text = box.value;
-        box.classList.remove("saved");
-        box.classList.add("saving");
-        pending++;
-        editSeq++;
-        try {
-          const r = await callSheet({ action: "note", cls, student: name, field: box.dataset.kind, text });
-          if (!r.ok) throw new Error(r.error);
-          rec[noteKey] = r.text;
-          box.classList.add("saved");
-        } catch (e) {
-          box.dataset.dirty = "yes";
-          alert("Couldn't save that note. Please try again.");
-        }
-        pending--;
-        box.classList.remove("saving");
-      };
-      box.addEventListener("input", () => {
-        box.dataset.dirty = "yes";
-        box.classList.remove("saved");
-        clearTimeout(timer);
-        timer = setTimeout(saveNote, 1000);   // save 1 second after you stop typing
-      });
-      box.addEventListener("blur", saveNote);
-    });
-
-    row.querySelectorAll(".arrow").forEach(btn => {
-      btn.onclick = async () => {
-        const kind = btn.dataset.kind;
-        const step = { ec: 1, ecHw: 1, ecTest: 1, det: DETENTION_STEP, part: PARTICIPATION_STEP }[kind];
-        const delta = step * Number(btn.dataset.dir);
-        const display = btn.parentElement.querySelector(".value");
-        const before = rec[kind];
-
-        // Show the change right away, then save it to the Sheet
-        rec[kind] = Math.max(0, before + delta);
-        if (kind === "part") rec[kind] = Math.min(PARTICIPATION_START, rec[kind]);
-        display.textContent = rec[kind];
-        display.classList.add("saving");
-        pending++;
-        editSeq++;
-        try {
-          const r = await callSheet({ action: "update", cls, student: name, field: kind, delta });
-          if (!r.ok) {
-            if (r.error === "Wrong PIN") { setPin(null); alert("Please enter the PIN again."); route(); return; }
-            throw new Error(r.error);
-          }
-          rec[kind] = r.value;
-        } catch (e) {
-          rec[kind] = before;
-          alert("Couldn't save that change. Please try again.");
-        }
-        pending--;
-        display.textContent = rec[kind];
-        display.classList.remove("saving");
-      };
-    });
-    list.appendChild(row);
+    const b = document.createElement("button");
+    b.className = "chip-student" + (name === selected ? " selected" : "");
+    b.innerHTML = `<div class="sname"></div><div class="mini"></div>`;
+    b.querySelector(".sname").textContent = name;
+    minis[name] = b.querySelector(".mini");
+    b.onclick = () => { location.replace(classHash(cls, name)); };
+    strip.appendChild(b);
+    updateMini(name);
   });
+  strip.scrollLeft = keepScroll;
+  const sel = strip.querySelector(".selected");
+  if (sel && !keepScroll) sel.scrollIntoView({ inline: "center", block: "nearest" });
 
+  const panel = app.querySelector("#panel");
+  if (selected && info.students.includes(selected)) {
+    showStudent(cls, selected, panel);
+  } else {
+    panel.innerHTML = `<p class="hint">👆 Tap a student's name. Swipe the names left and right to see everyone.</p>`;
+  }
+
+  // Class-wide buttons
   const area = document.createElement("div");
-  area.className = "send-area";
-  area.innerHTML = `<button class="send-btn"></button><div class="send-status"></div>`;
+  area.innerHTML = `${pin ? `<div class="reset-row">
+      <button class="reset-btn" data-kind="part">↺ Reset Participation</button>
+      <button class="reset-btn" data-kind="det">↺ Reset Detention</button>
+      <button class="reset-btn" data-kind="ec">↺ Reset Extra Credit</button></div>` : ""}
+    <div class="send-area"><button class="send-btn"></button><div class="send-status"></div></div>`;
+  area.querySelectorAll(".reset-btn").forEach(btn => { btn.onclick = () => resetColumn(cls, btn.dataset.kind); });
   const sendBtn = area.querySelector(".send-btn");
   sendBtn.textContent = `📤 Send ${cls} to Google Sheet`;
   sendBtn.style.background = info.color;
@@ -439,16 +503,91 @@ async function showClass(cls) {
   pollTimer = setInterval(() => refreshCounts(cls), REFRESH_SECONDS * 1000);
 }
 
-const LABELS = { ec: "Extra Credit", det: "Detention", part: "Participation" };
+function showStudent(cls, name, panel) {
+  const rec = getRecord(cls, name);
+  panel.innerHTML = `
+    <div class="panel-name"></div>
+    <div class="cards">
+      <div class="card part"><h3>Participation</h3>${counterHTML("part", rec.part, "pts")}${quickHTML("part")}${noteHTML("part")}</div>
+      <div class="card det"><h3>Detention</h3>${counterHTML("det", rec.det, "min")}${quickHTML("det")}${noteHTML("det")}</div>
+      <div class="card ec"><h3>Extra Credit</h3>${ecCounterHTML(rec)}${noteHTML("ec")}</div>
+    </div>`;
+  panel.querySelector(".panel-name").textContent = name;
+  const displays = current.displays;
+  panel.querySelectorAll(".value").forEach(v => { displays[name + "|" + v.dataset.kind] = v; });
 
-function resetBtn(kind) {
-  return pin ? `<button class="reset-btn" data-kind="${kind}">↺ Reset</button>` : "";
+  // Up/down arrows
+  panel.querySelectorAll(".arrow").forEach(btn => {
+    btn.onclick = () => {
+      const kind = btn.dataset.kind;
+      const step = { ec: 1, ecHw: 1, ecTest: 1, det: DETENTION_STEP, part: PARTICIPATION_STEP }[kind];
+      changeCounter(cls, name, kind, step * Number(btn.dataset.dir));
+    };
+  });
+
+  // Behavior and Absent buttons
+  panel.querySelectorAll(".qbtn").forEach(btn => {
+    btn.onclick = async (ev) => {
+      if (btn.classList.contains("add")) {
+        const label = (prompt("Name for the new button (for example: Phone out):") || "").trim().slice(0, 30);
+        if (!label) return;
+        if (allButtons().some(b => b.toLowerCase() === label.toLowerCase())) { alert("That button already exists."); return; }
+        saveCustomButtons(customButtons().concat(label));
+        showStudent(cls, name, panel);
+        return;
+      }
+      if (ev.target.classList.contains("x")) {
+        const label = btn.dataset.label;
+        if (!confirm(`Remove the "${label}" button?`)) return;
+        saveCustomButtons(customButtons().filter(b => b !== label));
+        showStudent(cls, name, panel);
+        return;
+      }
+      btn.disabled = true;
+      if (btn.dataset.absent) {
+        await addToNote(cls, name, "part", `Absent – ${today()}`);
+      } else {
+        const kind = btn.dataset.kind;
+        const label = btn.dataset.label;
+        const delta = kind === "part" ? -BEHAVIOR_POINTS : BEHAVIOR_MINUTES;
+        const amount = kind === "part" ? `-${BEHAVIOR_POINTS}` : `+${BEHAVIOR_MINUTES} min`;
+        if (await changeCounter(cls, name, kind, delta)) {
+          await addToNote(cls, name, kind, `${label} (${amount}) – ${today()}`);
+        }
+      }
+      btn.disabled = false;
+    };
+  });
+
+  // Notes boxes
+  panel.querySelectorAll(".note").forEach(box => {
+    const kind = box.dataset.kind;
+    box.value = rec[kind + "Note"];
+    displays[name + "|" + kind + "Note"] = box;
+    if (!pin) return;
+    let timer = null;
+    const saveNote = async () => {
+      clearTimeout(timer);
+      if (box.dataset.dirty !== "yes") return;
+      box.dataset.dirty = "";
+      await saveNoteText(cls, name, kind, box.value, box);
+    };
+    box.addEventListener("input", () => {
+      box.dataset.dirty = "yes";
+      box.classList.remove("saved");
+      clearTimeout(timer);
+      timer = setTimeout(saveNote, 1000);   // save 1 second after you stop typing
+    });
+    box.addEventListener("blur", saveNote);
+  });
 }
+
+const LABELS = { ec: "Extra Credit", det: "Detention", part: "Participation" };
 
 // Reset one column for everyone in this class
 async function resetColumn(cls, kind) {
   const value = kind === "part" ? PARTICIPATION_START : 0;
-  if (!confirm(`Reset ${LABELS[kind]} ${kind === "ec" ? " (Participation, Homework and Tests)" : ""} to ${value} and clear its notes for everyone in ${cls}?`)) return;
+  if (!confirm(`Reset ${LABELS[kind]}${kind === "ec" ? " (Participation, Homework and Tests)" : ""} to ${value} and clear its notes for everyone in ${cls}?`)) return;
   pending++;
   editSeq++;
   try {
@@ -458,11 +597,7 @@ async function resetColumn(cls, kind) {
     CLASSES[cls].students.forEach(name => {
       const rec = getRecord(cls, name);
       rec[kind + "Note"] = "";
-      kinds.forEach(k => {
-        rec[k] = r.value;
-        const el = current && current.displays[name + "|" + k];
-        if (el) el.textContent = r.value;
-      });
+      kinds.forEach(k => { rec[k] = r.value; showValue(name, k, r.value, false); });
       const box = current && current.displays[name + "|" + kind + "Note"];
       if (box) { box.value = ""; box.dataset.dirty = ""; }
     });
@@ -478,15 +613,14 @@ async function refreshCounts(cls) {
   const seqAtStart = editSeq;
   let result;
   try { result = await callSheet({ action: "load" }); } catch (e) { return; }
-  // Skip if you clicked something meanwhile or left this class
   if (!result.ok || editSeq !== seqAtStart || pending > 0 || !current || current.cls !== cls) return;
   data = result.counts || {};
+  CLASSES[cls].students.forEach(updateMini);
   for (const key in current.displays) {
     const [name, kind] = key.split("|");
     const value = getRecord(cls, name)[kind];
     const el = current.displays[key];
     if (el.tagName === "TEXTAREA") {
-      // Don't overwrite a note you're typing in
       if (document.activeElement !== el && el.dataset.dirty !== "yes" && el.value !== value) el.value = value;
       continue;
     }
@@ -502,9 +636,11 @@ async function refreshCounts(cls) {
 function route() {
   clearInterval(pollTimer);
   pending = 0;
+  const parts = location.hash.slice(1).split("/");
+  const cls = decodeURIComponent(parts[0] || "");
+  const name = parts[1] ? decodeURIComponent(parts[1]) : null;
+  if (CLASSES[cls]) { showClass(cls, name); return; }
   current = null;
-  const cls = decodeURIComponent(location.hash.slice(1));
-  if (CLASSES[cls]) { showClass(cls); return; }
   if (location.hash) history.replaceState(null, "", location.pathname);
   showHome();
 }
