@@ -170,7 +170,8 @@ const CLASSES = {
 };
 const DETENTION_STEP = 5;   // minutes added/removed per click
 const PARTICIPATION_STEP = 1;   // points added/removed per click
-const PARTICIPATION_START = 100;   // every student starts here (also the max)
+const PARTICIPATION_START = 100;
+const ABSENT = "--";   // Participation shows this when a student is absent   // every student starts here (also the max)
 // Quick buttons for behavior. In Participation they take off points; in Detention they add minutes.
 const BEHAVIOR_BUTTONS = ["Late", "Talking", "Yelling", "Disrespectful", "Leaving class"];
 const BEHAVIOR_POINTS = 5;    // participation points taken off per quick button
@@ -349,7 +350,8 @@ function ecCounterHTML(rec) {
 async function changeCounter(cls, name, kind, delta) {
   const rec = getRecord(cls, name);
   const before = rec[kind];
-  rec[kind] = Math.max(0, before + delta);
+  const start = before === ABSENT ? PARTICIPATION_START : before;   // absent students start back at 100
+  rec[kind] = Math.max(0, start + delta);
   if (kind === "part") rec[kind] = Math.min(PARTICIPATION_START, rec[kind]);
   showValue(name, kind, rec[kind], true);
   pending++;
@@ -372,6 +374,37 @@ async function changeCounter(cls, name, kind, delta) {
   return ok;
 }
 
+// Mark a student absent ("--") or bring back their score
+async function setParticipation(cls, name, value) {
+  const rec = getRecord(cls, name);
+  const before = rec.part;
+  rec.part = value;
+  showValue(name, "part", value, true);
+  pending++;
+  editSeq++;
+  try {
+    const r = await callSheet({ action: "setPart", cls, student: name, value });
+    if (!r.ok) throw new Error(r.error);
+    rec.part = r.value;
+  } catch (e) {
+    rec.part = before;
+    alert(e.message === "Unknown action"
+      ? "Update the Google script first (Extensions → Apps Script), then try again."
+      : "Couldn't save that. Please try again.");
+  }
+  pending--;
+  showValue(name, "part", rec.part, false);
+  refreshAbsentButton(name);
+}
+
+// Absent button reads "Undo absent" when the student is marked absent
+const scoreBeforeAbsent = {};
+function refreshAbsentButton(name) {
+  const btn = document.querySelector(".qbtn.absent");
+  if (!btn || !current || current.selected !== name) return;
+  btn.textContent = getRecord(current.cls, name).part === ABSENT ? "Undo absent" : "Absent";
+}
+
 // Put a number on screen (student page and the name strip)
 function showValue(name, kind, value, saving) {
   if (!current) return;
@@ -388,7 +421,7 @@ function updateMini(name) {
   const mini = current.minis[name];
   if (!mini) return;
   const rec = getRecord(current.cls, name);
-  mini.textContent = `${rec.part} pts · ${rec.det} min`;
+  mini.textContent = rec.part === ABSENT ? `Absent · ${rec.det} min` : `${rec.part} pts · ${rec.det} min`;
 }
 
 // Save a note's text to the Sheet
@@ -516,6 +549,8 @@ function showStudent(cls, name, panel) {
       <div class="card ec"><h3>Extra Credit</h3>${ecCounterHTML(rec)}${noteHTML("ec")}</div>
     </div>`;
   panel.querySelector(".panel-name").textContent = name;
+  const absentBtn = panel.querySelector(".qbtn.absent");
+  if (absentBtn && rec.part === ABSENT) absentBtn.textContent = "Undo absent";
   const displays = current.displays;
   panel.querySelectorAll(".value").forEach(v => { displays[name + "|" + v.dataset.kind] = v; });
 
@@ -548,7 +583,13 @@ function showStudent(cls, name, panel) {
       }
       btn.disabled = true;
       if (btn.dataset.absent) {
-        await addToNote(cls, name, "part", `Absent – ${today()}`);
+        const rec = getRecord(cls, name);
+        if (rec.part === ABSENT) {
+          await setParticipation(cls, name, scoreBeforeAbsent[cls + "|" + name] ?? PARTICIPATION_START);
+        } else {
+          scoreBeforeAbsent[cls + "|" + name] = rec.part;
+          await setParticipation(cls, name, ABSENT);
+        }
       } else {
         const kind = btn.dataset.kind;
         const label = btn.dataset.label;
