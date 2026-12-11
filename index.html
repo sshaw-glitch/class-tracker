@@ -232,15 +232,26 @@ async function sendToSheet(btn, status, onlyCls) {
   for (const cls in CLASSES) {
     if (!onlyCls || cls === onlyCls) roster[cls] = CLASSES[cls].students;
   }
+  const what = onlyCls || "ALL classes";
+  if (!confirm(`Send ${what}?\n\n• Participation → Gradebook\n• Detention → Afterschool form\n• Extra credit → Extra Credit Bank\n\nThen ${what}'s counters and notes reset.`)) return;
   btn.disabled = true;
   btn.textContent = "Sending…";
   status.textContent = "";
   try {
-    const r = await callSheet({ action: "snapshot", roster });
+    const r = await callSheet({ action: "sendAll", roster });
     if (!r.ok) throw new Error(r.error);
-    status.innerHTML = `✅ Sent ${onlyCls || "all classes"} ${r.date}. <a href="${r.url}" target="_blank" rel="noopener">Open Class Trackers sheet</a>`;
+    const link = (url, text) => url ? `<a href="${url}" target="_blank" rel="noopener">${text}</a>` : "";
+    status.innerHTML = `✅ Sent ${esc(what)} on ${esc(r.date)}. Counters reset.<br>` +
+      [link(r.gradebookUrl, "Gradebook"), link(r.detentionUrl, "Afterschool form"),
+       link(r.pdfUrl, "Form PDF"), link(r.ecBankUrl, "Extra Credit Bank")].filter(Boolean).join(" · ") +
+      (r.missing && r.missing.length ? `<br>⚠️ Not matched: ${esc(r.missing.join(", "))}` : "");
+    // Show the reset numbers
+    try { const fresh = await callSheet({ action: "load" }); if (fresh.ok) data = fresh.counts || {}; } catch (e) {}
+    if (current) { const keep = status.innerHTML; clearInterval(pollTimer); await showClass(current.cls, current.selected);
+      const s = document.querySelector(".send-status"); if (s) s.innerHTML = keep; return; }
   } catch (e) {
-    status.textContent = "❌ Couldn't send. " + (e.message === "Wrong PIN" ? "Enter the PIN again." : "Please try again.");
+    status.textContent = "❌ Couldn't send. " + (e.message === "Wrong PIN" ? "Enter the PIN again."
+      : e.message === "Unknown action" ? "Update the Google script first." : "Please try again.");
     if (e.message === "Wrong PIN") setPin(null);
   }
   btn.disabled = false;
@@ -283,7 +294,7 @@ function showHome() {
   }
   const area = document.createElement("div");
   area.className = "send-area";
-  area.innerHTML = `<button class="send-btn">📤 Send all data to Google Sheet</button><div class="send-status"></div>`;
+  area.innerHTML = `<button class="send-btn">📤 Send all classes</button><div class="send-status"></div>`;
   const sendBtn = area.querySelector(".send-btn");
   sendBtn.onclick = () => sendToSheet(sendBtn, area.querySelector(".send-status"));
   app.appendChild(area);
@@ -531,7 +542,7 @@ async function showClass(cls, selected) {
     <div class="send-area"><button class="send-btn"></button><div class="send-status"></div></div>`;
   area.querySelectorAll(".reset-btn").forEach(btn => { btn.onclick = () => resetColumn(cls, btn.dataset.kind); });
   const sendBtn = area.querySelector(".send-btn");
-  sendBtn.textContent = `📤 Send ${cls} to Google Sheet`;
+  sendBtn.textContent = `📤 Send ${cls}`;
   sendBtn.style.background = info.color;
   sendBtn.onclick = () => sendToSheet(sendBtn, area.querySelector(".send-status"), cls);
   app.appendChild(area);
