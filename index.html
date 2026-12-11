@@ -137,37 +137,11 @@
   @media (max-width: 640px) {
     .cards { grid-template-columns: 1fr; }
   }
-
-  /* Print / Save as PDF report */
-  .print-btn { background: #374151; margin-left: 8px; }
-  #print-area { display: none; }
-  .rpt-page { page-break-after: always; break-after: page; padding: 4px; }
-  .rpt-page:last-child { page-break-after: auto; break-after: auto; }
-  .rpt-head { display: flex; justify-content: space-between; align-items: baseline;
-    border-bottom: 3px solid var(--cls); margin-bottom: 8px; padding-bottom: 4px; }
-  .rpt-head h2 { margin: 0; font-size: 18pt; color: var(--cls); }
-  .rpt-head .rpt-date { font-size: 10pt; color: #374151; }
-  .rpt { width: 100%; border-collapse: collapse; font-size: 9pt; table-layout: fixed; }
-  .rpt th, .rpt td { border: 1px solid #9ca3af; padding: 4px 5px; vertical-align: top; }
-  .rpt th { background: #e5e7eb; font-weight: 700; text-align: center; }
-  .rpt td.num { text-align: center; font-weight: 600; }
-  .rpt td.notes { white-space: pre-line; font-size: 8pt; }
-  .rpt tbody tr:nth-child(even) td { background: #f9fafb; }
-  .rpt tfoot td { background: #eef2ff; font-weight: 700; }
-  .rpt .group { background: #d1d5db; }
-  @media print {
-    @page { size: landscape; margin: 0.4in; }
-    body.printing { background: #fff; }
-    body.printing header, body.printing main { display: none; }
-    body.printing #print-area { display: block; }
-    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  }
 </style>
 </head>
 <body>
 <header><h1>Mr. Shaw's Class Tracker</h1></header>
 <main id="app"></main>
-<div id="print-area"></div>
 
 <script>
 // ===== EDIT YOUR CLASSES AND STUDENTS HERE =====
@@ -278,80 +252,6 @@ function lock() {
   route();
 }
 
-// ----- Print / Save as PDF: a spreadsheet-style table, one class per page -----
-// onlyCls = a class name to print just that class, or nothing to print all
-async function printReport(btn, onlyCls) {
-  const label = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = "Getting latest data…";
-  try {
-    const r = await callSheet({ action: "load" });
-    if (!r.ok) throw new Error(r.error);
-    data = r.counts || {};
-  } catch (e) {
-    alert("Couldn't reach the Google Sheet. Check your internet and try again.");
-    btn.disabled = false;
-    btn.textContent = label;
-    return;
-  }
-  const date = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-  const classes = onlyCls ? [onlyCls] : Object.keys(CLASSES);
-  const area = document.getElementById("print-area");
-  area.innerHTML = classes.map(cls => reportPageHTML(cls, date)).join("");
-  document.body.classList.add("printing");
-  btn.disabled = false;
-  btn.textContent = label;
-  setTimeout(() => window.print(), 50);
-}
-
-function reportPageHTML(cls, date) {
-  const info = CLASSES[cls];
-  let partSum = 0, partCount = 0, detSum = 0, ecSum = 0;
-  const rows = info.students.map(name => {
-    const r = getRecord(cls, name);
-    const absent = r.part === ABSENT;
-    if (!absent) { partSum += Number(r.part); partCount++; }
-    const ecTotal = Number(r.ec) + Number(r.ecHw) + Number(r.ecTest);
-    detSum += Number(r.det);
-    ecSum += ecTotal;
-    return `<tr>
-      <td><b>${esc(name)}</b></td>
-      <td class="num">${absent ? "Absent" : esc(r.part)}</td>
-      <td class="num">${esc(r.det)}</td>
-      <td class="num">${esc(r.ec)}</td>
-      <td class="num">${esc(r.ecHw)}</td>
-      <td class="num">${esc(r.ecTest)}</td>
-      <td class="num">${ecTotal}</td>
-      <td class="notes">${esc(r.partNote)}</td>
-      <td class="notes">${esc(r.detNote)}</td>
-      <td class="notes">${esc(r.ecNote)}</td>
-    </tr>`;
-  }).join("");
-  const avg = partCount ? (partSum / partCount).toFixed(1) : "--";
-  return `<section class="rpt-page" style="--cls:${info.color}">
-    <div class="rpt-head"><h2>${esc(cls)}</h2><div class="rpt-date">Mr. Shaw's Class Tracker · ${date}</div></div>
-    <table class="rpt">
-      <colgroup>
-        <col style="width:13%"><col style="width:8%"><col style="width:7%">
-        <col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:6%">
-        <col style="width:17%"><col style="width:17%"><col style="width:17%">
-      </colgroup>
-      <thead>
-        <tr><th rowspan="2">Student</th><th rowspan="2">Participation (pts)</th><th rowspan="2">Detention (min)</th>
-            <th colspan="4" class="group">Extra Credit</th><th colspan="3" class="group">Notes</th></tr>
-        <tr><th>Part.</th><th>HW</th><th>Test</th><th>Total</th>
-            <th>Participation</th><th>Detention</th><th>Extra Credit</th></tr>
-      </thead>
-      <tbody>${rows}</tbody>
-      <tfoot><tr><td>Class (${info.students.length} students)</td>
-        <td class="num">Avg ${avg}</td><td class="num">${detSum} total</td>
-        <td colspan="4" class="num">${ecSum} total</td><td colspan="3"></td></tr></tfoot>
-    </table>
-  </section>`;
-}
-
-window.addEventListener("afterprint", () => document.body.classList.remove("printing"));
-
 function getRecord(cls, name) {
   data[cls] = data[cls] || {};
   data[cls][name] = data[cls][name] || { ec: 0, ecHw: 0, ecTest: 0, det: 0, part: PARTICIPATION_START };
@@ -383,11 +283,9 @@ function showHome() {
   }
   const area = document.createElement("div");
   area.className = "send-area";
-  area.innerHTML = `<button class="send-btn">📤 Send all data to Google Sheet</button><button class="send-btn print-btn">🖨️ Print / Save as PDF</button><div class="send-status"></div>`;
+  area.innerHTML = `<button class="send-btn">📤 Send all data to Google Sheet</button><div class="send-status"></div>`;
   const sendBtn = area.querySelector(".send-btn");
   sendBtn.onclick = () => sendToSheet(sendBtn, area.querySelector(".send-status"));
-  const printBtn = area.querySelector(".print-btn");
-  printBtn.onclick = () => printReport(printBtn);
   app.appendChild(area);
 }
 
@@ -630,9 +528,7 @@ async function showClass(cls, selected) {
       <button class="reset-btn" data-kind="part">↺ Reset Participation</button>
       <button class="reset-btn" data-kind="det">↺ Reset Detention</button>
       <button class="reset-btn" data-kind="ec">↺ Reset Extra Credit</button></div>` : ""}
-    <div class="send-area"><button class="send-btn"></button><button class="send-btn print-btn">🖨️ Print / Save as PDF</button><div class="send-status"></div></div>`;
-  const printBtn = area.querySelector(".print-btn");
-  printBtn.onclick = () => printReport(printBtn, cls);
+    <div class="send-area"><button class="send-btn"></button><div class="send-status"></div></div>`;
   area.querySelectorAll(".reset-btn").forEach(btn => { btn.onclick = () => resetColumn(cls, btn.dataset.kind); });
   const sendBtn = area.querySelector(".send-btn");
   sendBtn.textContent = `📤 Send ${cls} to Google Sheet`;
