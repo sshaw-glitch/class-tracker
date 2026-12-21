@@ -206,6 +206,34 @@ try { pin = sessionStorage.getItem("teacherPin"); } catch (e) {}
 let data = {};
 
 // Send a request to the Google Sheet
+// Saves go to Google one at a time, in order. If Google is busy, try again (up to 4 tries).
+let saveChain = Promise.resolve();
+const NO_RETRY = ["Wrong PIN", "Unknown action", "Unknown counter"];
+function queueSave(body) {
+  const run = async () => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const r = await callSheet(body);
+        if (r.ok || NO_RETRY.includes(r.error) || attempt >= 4) return r;
+      } catch (e) {
+        if (attempt >= 4) throw e;
+      }
+      await new Promise(res => setTimeout(res, 1500 * attempt));
+    }
+  };
+  const job = saveChain.then(run, run);
+  saveChain = job.catch(() => {});
+  return job;
+}
+// Wait until every change on this device has reached the Sheet
+async function finishSaving() {
+  const box = document.activeElement;
+  if (box && box.tagName === "TEXTAREA") box.blur();   // saves a note you're still typing
+  await new Promise(res => setTimeout(res, 50));
+  while (pending > 0) { await saveChain; await new Promise(res => setTimeout(res, 100)); }
+}
+const inFlight = {};   // how many saves are still out for each student's counter
+
 async function callSheet(body) {
   const res = await fetch(SCRIPT_URL, {
     method: "POST",
@@ -257,8 +285,10 @@ async function sendToSheet(btn, status, onlyCls) {
   const what = onlyCls || "ALL classes";
   if (!confirm(`Send ${what}?\n\n• Participation → Gradebook\n• Detention → Afterschool form\n• Extra credit → Extra Credit Bank\n\nThen ${what}'s counters and notes reset.`)) return;
   btn.disabled = true;
-  btn.textContent = "Sending…";
+  btn.textContent = "Finishing saves…";
   status.textContent = "";
+  await finishSaving();
+  btn.textContent = "Sending…";
   try {
     const r = await callSheet({ action: "sendAll", roster });
     if (!r.ok) throw new Error(r.error);
@@ -285,6 +315,10 @@ function lock() {
   route();
 }
 
+function getRecordFrom(counts, cls, name) {
+  const r = (counts && counts[cls] && counts[cls][name]) || {};
+  return { ec: 0, ecHw: 0, ecTest: 0, det: 0, part: PARTICIPATION_START, ...r };
+}
 function getRecord(cls, name) {
   data[cls] = data[cls] || {};
   data[cls][name] = data[cls][name] || { ec: 0, ecHw: 0, ecTest: 0, det: 0, part: PARTICIPATION_START };
@@ -389,19 +423,24 @@ async function changeCounter(cls, name, kind, delta) {
   showValue(name, kind, rec[kind], true);
   pending++;
   editSeq++;
+  const key = cls + "|" + name + "|" + kind;
+  inFlight[key] = (inFlight[key] || 0) + 1;
   let ok = false;
   try {
-    const r = await callSheet({ action: "update", cls, student: name, field: kind, delta });
+    const r = await queueSave({ action: "update", cls, student: name, field: kind, delta });
     if (!r.ok) {
       if (r.error === "Wrong PIN") { pending--; setPin(null); alert("Please enter the PIN again."); route(); return false; }
       throw new Error(r.error);
     }
-    rec[kind] = r.value;
+    if (inFlight[key] === 1) rec[kind] = r.value;   // the Sheet's number, once the last tap is saved
     ok = true;
   } catch (e) {
-    rec[kind] = before;
+    if (inFlight[key] === 1) {
+      try { const fresh = await callSheet({ action: "load" }); if (fresh.ok) rec[kind] = getRecordFrom(fresh.counts, cls, name)[kind]; } catch (e2) {}
+    }
     alert("Couldn't save that change. Please try again.");
   }
+  inFlight[key]--;
   pending--;
   showValue(name, kind, rec[kind], false);
   return ok;
@@ -416,7 +455,7 @@ async function setParticipation(cls, name, value) {
   pending++;
   editSeq++;
   try {
-    const r = await callSheet({ action: "setPart", cls, student: name, value });
+    const r = await queueSave({ action: "setPart", cls, student: name, value });
     if (!r.ok) throw new Error(r.error);
     rec.part = r.value;
   } catch (e) {
@@ -461,13 +500,13 @@ function updateMini(name) {
 async function saveNoteText(cls, name, kind, text, box) {
   const rec = getRecord(cls, name);
   if (box) { box.classList.remove("saved"); box.classList.add("saving"); }
+  rec[kind + "Note"] = text;   // remember it right away, so the next quick tap adds to it
   pending++;
   editSeq++;
   let ok = false;
   try {
-    const r = await callSheet({ action: "note", cls, student: name, field: kind, text });
+    const r = await queueSave({ action: "note", cls, student: name, field: kind, text });
     if (!r.ok) throw new Error(r.error);
-    rec[kind + "Note"] = r.text;
     if (box) box.classList.add("saved");
     ok = true;
   } catch (e) {
@@ -668,7 +707,7 @@ async function resetColumn(cls, kind) {
   pending++;
   editSeq++;
   try {
-    const r = await callSheet({ action: "reset", cls, field: kind });
+    const r = await queueSave({ action: "reset", cls, field: kind });
     if (!r.ok) throw new Error(r.error);
     const kinds = kind === "ec" ? EC_PARTS.map(p => p[0]) : [kind];
     CLASSES[cls].students.forEach(name => {
@@ -712,7 +751,6 @@ async function refreshCounts(cls) {
 
 function route() {
   clearInterval(pollTimer);
-  pending = 0;
   const parts = location.hash.slice(1).split("/");
   const cls = decodeURIComponent(parts[0] || "");
   const name = parts[1] ? decodeURIComponent(parts[1]) : null;
